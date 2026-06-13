@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureMsg — Jaskaran Singh</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0e1a;--bg2:#0f1525;--bg3:#131929;--sidebar:#0c1020;
+  --panel:#111827;--border:rgba(99,179,237,0.12);--border2:rgba(99,179,237,0.22);
+  --accent:#3b82f6;--accent2:#6366f1;--accent3:#8b5cf6;
+  --green:#10b981;--red:#ef4444;--yellow:#f59e0b;--orange:#f97316;
+  --text:#e2e8f0;--text2:#94a3b8;--text3:#475569;
+  --radius:12px;--radius-sm:8px;
+}
+html,body{height:100%;font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+
+/* AUTH */
+#auth-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:var(--bg);background-image:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(59,130,246,.12) 0%,transparent 60%),radial-gradient(ellipse 40% 40% at 80% 80%,rgba(99,102,241,.08) 0%,transparent 50%)}
+.auth-card{width:430px;background:var(--panel);border:1px solid var(--border2);border-radius:20px;padding:40px;box-shadow:0 0 24px rgba(59,130,246,.15),0 24px 64px rgba(0,0,0,.5)}
+.auth-logo{text-align:center;margin-bottom:28px}
+.auth-logo .lock-icon{width:56px;height:56px;background:linear-gradient(135deg,var(--accent),var(--accent3));border-radius:16px;display:inline-flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:14px;box-shadow:0 8px 24px rgba(59,130,246,.3)}
+.auth-logo h1{font-size:22px;font-weight:700;letter-spacing:-.5px}
+.auth-logo .sub{font-size:11px;color:var(--text2);margin-top:3px;line-height:1.5}
+.auth-logo .student{font-size:12px;color:var(--accent);margin-top:4px;font-weight:600}
+.auth-tabs{display:flex;background:var(--bg2);border-radius:var(--radius-sm);padding:3px;margin-bottom:24px}
+.auth-tab{flex:1;padding:8px;text-align:center;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;color:var(--text2);transition:all .2s}
+.auth-tab.active{background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(59,130,246,.3)}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:11px;font-weight:600;color:var(--text2);margin-bottom:5px;letter-spacing:.4px;text-transform:uppercase}
+.field input{width:100%;padding:11px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:14px;outline:none;transition:border-color .2s,box-shadow .2s;font-family:inherit}
+.field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(59,130,246,.15)}
+.field input::placeholder{color:var(--text3)}
+.btn-primary{width:100%;padding:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:var(--radius-sm);color:#fff;font-size:14px;font-weight:600;cursor:pointer;transition:transform .15s,box-shadow .15s;box-shadow:0 4px 14px rgba(59,130,246,.35);font-family:inherit;letter-spacing:.2px}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(59,130,246,.45)}
+.btn-primary:active{transform:translateY(0)}
+.btn-primary:disabled{opacity:.6;cursor:not-allowed;transform:none}
+.auth-msg{font-size:12px;margin-top:10px;text-align:center;min-height:18px;padding:0 4px}
+.auth-msg.err{color:var(--red)}.auth-msg.ok{color:var(--green)}
+.sec-badges{display:flex;gap:6px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.sec-badge{font-size:10px;font-weight:500;padding:3px 8px;border-radius:20px;background:rgba(59,130,246,.1);color:var(--accent);border:1px solid rgba(59,130,246,.2)}
+
+/* APP SHELL */
+#app{display:none;height:100vh;flex-direction:row}
+#app.visible{display:flex}
+
+/* SIDEBAR */
+#sidebar{width:272px;background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.sb-header{padding:18px 14px 14px;border-bottom:1px solid var(--border)}
+.sb-brand{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.brand-icon{width:34px;height:34px;background:linear-gradient(135deg,var(--accent),var(--accent3));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.brand-text h2{font-size:14px;font-weight:700;letter-spacing:-.3px}
+.brand-text p{font-size:10px;color:var(--text2)}
+.user-pill{display:flex;align-items:center;gap:8px;background:var(--bg2);border-radius:10px;padding:8px 10px;border:1px solid var(--border)}
+.avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent3));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0}
+.user-info .uname{font-size:13px;font-weight:600}
+.user-info .urole{font-size:10px;color:var(--green);font-weight:500}
+.sb-nav{flex:1;overflow-y:auto;padding:10px 8px}
+.nav-section{font-size:10px;font-weight:600;color:var(--text3);letter-spacing:1px;padding:8px 8px 4px;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--radius-sm);cursor:pointer;transition:all .15s;color:var(--text2);font-size:13px;font-weight:500;margin-bottom:1px}
+.nav-item:hover{background:rgba(255,255,255,.05);color:var(--text)}
+.nav-item.active{background:rgba(59,130,246,.15);color:var(--accent)}
+.nav-icon{font-size:15px;width:18px;text-align:center}
+.conv-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:var(--radius-sm);cursor:pointer;transition:all .15s;margin-bottom:2px}
+.conv-item:hover{background:rgba(255,255,255,.05)}
+.conv-item.active{background:rgba(59,130,246,.12)}
+.conv-av{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent2),var(--accent3));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0}
+.conv-meta{flex:1;min-width:0}
+.conv-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv-last{font-size:11px;color:var(--text3)}
+.sb-footer{padding:10px 8px;border-top:1px solid var(--border)}
+.logout-btn{display:flex;align-items:center;gap:8px;width:100%;padding:9px 10px;background:none;border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text2);font-size:13px;cursor:pointer;transition:all .15s;font-family:inherit}
+.logout-btn:hover{border-color:var(--red);color:var(--red);background:rgba(239,68,68,.06)}
+
+/* MAIN */
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.panel{display:none;flex:1;flex-direction:column;overflow:hidden}
+.panel.active{display:flex}
+.panel-header{padding:16px 26px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;background:var(--bg3);flex-shrink:0}
+.panel-header h2{font-size:16px;font-weight:700;letter-spacing:-.3px}
+.panel-header .sub{font-size:11px;color:var(--text2);margin-top:1px}
+.panel-body{flex:1;overflow-y:auto;padding:22px 26px}
+
+/* DASHBOARD */
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+.stat-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.stat-card.blue::before{background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.stat-card.green::before{background:linear-gradient(90deg,var(--green),#34d399)}
+.stat-card.purple::before{background:linear-gradient(90deg,var(--accent2),var(--accent3))}
+.stat-card.orange::before{background:linear-gradient(90deg,var(--orange),var(--yellow))}
+.stat-card.red::before{background:linear-gradient(90deg,var(--red),#f87171)}
+.stat-card.teal::before{background:linear-gradient(90deg,#14b8a6,#2dd4bf)}
+.stat-icon{font-size:22px;margin-bottom:8px}
+.stat-value{font-size:26px;font-weight:700;letter-spacing:-1px}
+.stat-label{font-size:11px;color:var(--text2);margin-top:2px;font-weight:500}
+.section-title{font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.5px;text-transform:uppercase;margin-bottom:10px;margin-top:20px}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.info-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:14px}
+.info-card h4{font-size:11px;font-weight:600;color:var(--text2);margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px}
+.crypto-item{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:12.5px}
+.crypto-item:last-child{border-bottom:none}
+.crypto-dot{width:5px;height:5px;border-radius:50%;background:var(--green);flex-shrink:0}
+
+/* CHAT */
+.chat-header{padding:12px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;background:var(--bg3);flex-shrink:0}
+.chat-user-info .cname{font-size:15px;font-weight:700}
+.chat-user-info .cstatus{font-size:11px;color:var(--green)}
+.chat-enc-badge{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2);background:var(--bg2);border:1px solid var(--border);padding:5px 12px;border-radius:20px}
+.enc-dot{width:7px;height:7px;background:var(--green);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+#messages-container{flex:1;overflow-y:auto;padding:18px 22px;display:flex;flex-direction:column;gap:2px}
+.msg-date{text-align:center;font-size:11px;color:var(--text3);margin:10px 0}
+.msg-row{display:flex;align-items:flex-end;gap:7px;margin-bottom:2px}
+.msg-row.mine{flex-direction:row-reverse}
+.msg-avatar-sm{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--accent2),var(--accent3));display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;flex-shrink:0}
+.msg-bubble{max-width:62%;padding:9px 13px;border-radius:16px;font-size:13.5px;line-height:1.5;word-wrap:break-word}
+.msg-row:not(.mine) .msg-bubble{background:var(--panel);border:1px solid var(--border);border-bottom-left-radius:4px;color:var(--text)}
+.msg-row.mine .msg-bubble{background:linear-gradient(135deg,var(--accent),#2563eb);border-bottom-right-radius:4px;color:#fff;box-shadow:0 4px 12px rgba(59,130,246,.3)}
+.msg-bubble.tampered{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:var(--red)}
+.msg-ts{font-size:10px;color:var(--text3);padding:0 4px;flex-shrink:0;align-self:flex-end;padding-bottom:2px}
+.chat-input-area{padding:14px 22px;border-top:1px solid var(--border);background:var(--bg3);flex-shrink:0}
+.chat-input-row{display:flex;gap:9px;align-items:flex-end}
+#msg-input{flex:1;background:var(--panel);border:1px solid var(--border2);border-radius:12px;padding:11px 14px;color:var(--text);font-size:13.5px;outline:none;resize:none;max-height:120px;font-family:inherit;transition:border-color .2s,box-shadow .2s;min-height:44px;line-height:1.4}
+#msg-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(59,130,246,.15)}
+#msg-input::placeholder{color:var(--text3)}
+.send-btn{width:44px;height:44px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:12px;color:#fff;font-size:17px;cursor:pointer;transition:transform .15s,box-shadow .15s;box-shadow:0 4px 12px rgba(59,130,246,.3);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.send-btn:hover{transform:scale(1.05)}
+.send-btn:active{transform:scale(.97)}
+.enc-hint{font-size:10px;color:var(--text3);margin-top:5px;display:flex;align-items:center;gap:4px}
+
+/* USERS */
+.users-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.user-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px;cursor:pointer;transition:all .2s;text-align:center}
+.user-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 8px 24px rgba(59,130,246,.15)}
+.big-avatar{width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent3));display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:#fff;margin:0 auto 10px}
+.user-card .uname{font-size:14px;font-weight:600}
+.user-card .ujoin{font-size:11px;color:var(--text3);margin-top:2px}
+.msg-btn{margin-top:10px;font-size:12px;padding:6px 14px;background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.2);color:var(--accent);border-radius:6px;cursor:pointer;width:100%;font-family:inherit;font-weight:500;transition:all .15s}
+.msg-btn:hover{background:var(--accent);color:#fff}
+
+/* ATTACKS */
+.attack-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+.attack-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px;transition:all .2s}
+.attack-card:hover{border-color:var(--yellow);transform:translateY(-2px);box-shadow:0 8px 24px rgba(245,158,11,.15)}
+.atk-icon{font-size:26px;margin-bottom:8px}
+.attack-card h3{font-size:13px;font-weight:700;margin-bottom:4px}
+.attack-card p{font-size:12px;color:var(--text2);line-height:1.5}
+.run-atk-btn{margin-top:12px;width:100%;padding:8px;font-size:12px;font-weight:600;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.25);color:var(--yellow);border-radius:6px;cursor:pointer;font-family:inherit;transition:all .15s}
+.run-atk-btn:hover{background:var(--yellow);color:#000}
+.run-atk-btn:disabled{opacity:.5;cursor:not-allowed}
+.sim-output{background:#050810;border:1px solid var(--border);border-radius:var(--radius);padding:18px;font-family:'JetBrains Mono','Courier New',monospace;font-size:12px;min-height:140px;line-height:1.8;display:none}
+.sim-output.visible{display:block}
+.step-info{color:#93c5fd}.step-warning{color:var(--yellow)}.step-success{color:var(--green)}.step-danger{color:var(--red)}.step-detail{color:var(--text3)}
+.step-line{padding:0;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:none}}
+
+/* LOGS */
+.log-filters{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.log-filter{padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--border);color:var(--text2);background:var(--panel);transition:all .15s}
+.log-filter:hover,.log-filter.active{border-color:var(--accent);color:var(--accent);background:rgba(59,130,246,.1)}
+.log-filter.f-error.active{border-color:var(--red);color:var(--red);background:rgba(239,68,68,.08)}
+.log-filter.f-warning.active{border-color:var(--yellow);color:var(--yellow);background:rgba(245,158,11,.08)}
+.log-line{padding:5px 10px;border-radius:4px;font-family:'JetBrains Mono','Courier New',monospace;font-size:11px;margin-bottom:2px;line-height:1.6}
+.log-info{color:var(--text2);background:rgba(255,255,255,.02)}
+.log-warning{color:var(--yellow);background:rgba(245,158,11,.06)}
+.log-error{color:var(--red);background:rgba(239,68,68,.06)}
+.log-category-badge{display:inline-block;font-size:9px;font-weight:700;padding:1px 5px;border-radius:3px;margin-right:4px;letter-spacing:.3px}
+.cat-login{background:rgba(59,130,246,.2);color:#93c5fd}
+.cat-enc{background:rgba(16,185,129,.15);color:#6ee7b7}
+.cat-fail{background:rgba(239,68,68,.2);color:#fca5a5}
+.cat-atk{background:rgba(245,158,11,.2);color:#fcd34d}
+.cat-reg{background:rgba(139,92,246,.2);color:#c4b5fd}
+.cat-sess{background:rgba(71,85,105,.4);color:#94a3b8}
+.hbadge{margin-left:auto;font-size:11px;padding:4px 10px;border-radius:20px;font-weight:500}
+.hbadge-green{color:var(--green);background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.2)}
+.hbadge-yellow{color:var(--yellow);background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2)}
+
+/* UTILS */
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:2px}::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.14)}
+#toast{position:fixed;bottom:24px;right:24px;padding:11px 18px;background:var(--panel);border:1px solid var(--border2);border-radius:var(--radius-sm);font-size:13px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.4);transform:translateY(60px);opacity:0;transition:all .3s;z-index:999;max-width:280px}
+#toast.show{transform:translateY(0);opacity:1}
+#toast.ok{border-color:rgba(16,185,129,.4);color:var(--green)}
+#toast.err{border-color:rgba(239,68,68,.4);color:var(--red)}
+.spinner{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty-state{text-align:center;padding:50px 20px;color:var(--text3)}
+.empty-state .empty-icon{font-size:36px;margin-bottom:10px;opacity:.5}
+.empty-state p{font-size:14px}
+.divider{height:1px;background:var(--border);margin:16px 0}
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="lock-icon">🔐</div>
+      <h1>SecureMsg</h1>
+      <div class="sub">Prof. Dr. Rand Kouatly · EU University of Applied Sciences<br>Software Security HW · Summer 2026</div>
+      <div class="student">Student: Jaskaran Singh</div>
+    </div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchTab('login')">Sign In</div>
+      <div class="auth-tab" onclick="switchTab('register')">Register</div>
+    </div>
+    <div id="login-form">
+      <div class="field"><label>Username</label><input id="l-user" placeholder="Enter username" autocomplete="username"></div>
+      <div class="field"><label>Password</label><input id="l-pass" type="password" placeholder="Enter password" autocomplete="current-password"></div>
+      <button class="btn-primary" onclick="doLogin()">Sign In</button>
+    </div>
+    <div id="register-form" style="display:none">
+      <div class="field"><label>Username</label><input id="r-user" placeholder="Choose a username" autocomplete="username"></div>
+      <div class="field"><label>Password</label><input id="r-pass" type="password" placeholder="Min. 8 characters" autocomplete="new-password"></div>
+      <div class="field"><label>Confirm Password</label><input id="r-pass2" type="password" placeholder="Repeat password"></div>
+      <button class="btn-primary" onclick="doRegister()">Create Account</button>
+    </div>
+    <div id="auth-msg" class="auth-msg"></div>
+    <div class="sec-badges">
+      <span class="sec-badge">AES-256-CBC</span>
+      <span class="sec-badge">HMAC-SHA256</span>
+      <span class="sec-badge">PBKDF2</span>
+      <span class="sec-badge">Replay Guard</span>
+      <span class="sec-badge">MitM Protection</span>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div id="sidebar">
+    <div class="sb-header">
+      <div class="sb-brand">
+        <div class="brand-icon">🔐</div>
+        <div class="brand-text"><h2>SecureMsg</h2><p>End-to-end encrypted</p></div>
+      </div>
+      <div class="user-pill">
+        <div class="avatar" id="sb-avatar"></div>
+        <div class="user-info"><div class="uname" id="sb-name"></div><div class="urole">🟢 Authenticated</div></div>
+      </div>
+    </div>
+    <div class="sb-nav">
+      <div class="nav-section">Menu</div>
+      <div class="nav-item active" onclick="showPanel('dashboard')"><span class="nav-icon">🏠</span>Dashboard</div>
+      <div class="nav-item" onclick="showPanel('new-chat')"><span class="nav-icon">✏️</span>New Message</div>
+      <div class="nav-item" onclick="showPanel('attacks')"><span class="nav-icon">⚔️</span>Attack Simulations</div>
+      <div class="nav-item" onclick="showPanel('logs')"><span class="nav-icon">📋</span>Security Log</div>
+      <div class="nav-section" style="margin-top:10px">Conversations</div>
+      <div id="conv-list"><div style="padding:6px 8px;font-size:11px;color:var(--text3)">No conversations yet</div></div>
+    </div>
+    <div class="sb-footer">
+      <button class="logout-btn" onclick="doLogout()">🔓 &nbsp;Sign out</button>
+    </div>
+  </div>
+
+  <div id="main">
+
+    <!-- DASHBOARD -->
+    <div class="panel active" id="panel-dashboard">
+      <div class="panel-header">
+        <div><h2>Dashboard</h2><div class="sub">System overview · All messages encrypted end-to-end</div></div>
+        <div class="hbadge hbadge-green">🔒 AES-256 Active</div>
+      </div>
+      <div class="panel-body">
+        <div class="section-title">Messaging Stats</div>
+        <div class="stats-grid">
+          <div class="stat-card blue"><div class="stat-icon">💬</div><div class="stat-value" id="stat-msgs">—</div><div class="stat-label">Messages Sent</div></div>
+          <div class="stat-card green"><div class="stat-icon">👥</div><div class="stat-value" id="stat-users">—</div><div class="stat-label">Registered Users</div></div>
+          <div class="stat-card purple"><div class="stat-icon">🔐</div><div class="stat-value" id="stat-convos">—</div><div class="stat-label">Conversations</div></div>
+        </div>
+        <div class="section-title">Security Event Log (Module 2.5)</div>
+        <div class="stats-grid">
+          <div class="stat-card orange"><div class="stat-icon">🔑</div><div class="stat-value" id="stat-logins">—</div><div class="stat-label">Login Attempts Logged</div></div>
+          <div class="stat-card teal"><div class="stat-icon">🔒</div><div class="stat-value" id="stat-enc">—</div><div class="stat-label">Encryption Events</div></div>
+          <div class="stat-card red"><div class="stat-icon">⚠️</div><div class="stat-value" id="stat-fail">—</div><div class="stat-label">Failed Decryptions</div></div>
+        </div>
+        <div class="section-title">Cryptographic Architecture</div>
+        <div class="info-grid">
+          <div class="info-card">
+            <h4>2.2 — Symmetric Encryption</h4>
+            <div class="crypto-item"><div class="crypto-dot"></div>Algorithm: AES-256-CBC</div>
+            <div class="crypto-item"><div class="crypto-dot"></div>Random IV per message (16 bytes)</div>
+            <div class="crypto-item"><div class="crypto-dot"></div>PKCS7 padding</div>
+            <div class="crypto-item"><div class="crypto-dot"></div>Keys generated with secrets.token_bytes(32)</div>
+            <div class="crypto-item"><div class="crypto-dot"></div>No hardcoded keys anywhere</div>
+          </div>
+          <div class="info-card">
+            <h4>2.3 — Message Integrity</h4>
+            <div class="crypto-item"><div class="crypto-dot"></div>HMAC-SHA256 on every message</div>
+            <div class="crypto-item"><div class="crypto-dot"></div>Encrypt-then-MAC scheme</div>
+            <div class="crypto-item"><div class="crypto-dot"></div>Constant-time HMAC comparison</div>
+            <div class="crypto-item"><div class="crypto-dot"></div>Any modification immediately detected</div>
+          </div>
+          <div class="info-card">
+            <h4>2.1 — Authentication</h4>
+            <div class="crypto-item"><div class="crypto-dot"></div>PBKDF2-HMAC-SHA256 password hashing</div>
+            <div class="crypto-item"><div class="crypto-dot"></div>260,000 iterations + 32-byte random salt</div>
+            <div class="crypto-item"><div class="crypto-dot"></div>Flask server-side sessions</div>
+            <div class="crypto-item"><div class="crypto-dot"></div>Constant-time password verification</div>
+          </div>
+          <div class="info-card">
+            <h4>Key Sharing (2.2)</h4>
+            <div class="crypto-item"><div class="crypto-dot"></div>Per-user random 256-bit AES key</div>
+            <div class="crypto-item"><div class="crypto-dot"></div>Shared key derived via PBKDF2</div>
+            <div class="crypto-item"><div class="crypto-dot"></div>Nonce per message (replay protection)</div>
+            <div class="crypto-item"><div class="crypto-dot"></div>Shared key never stored — re-derived</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHAT -->
+    <div class="panel" id="panel-chat">
+      <div class="chat-header">
+        <div class="conv-av" id="chat-avatar"></div>
+        <div class="chat-user-info"><div class="cname" id="chat-with-name">—</div><div class="cstatus">🔒 End-to-end encrypted · AES-256-CBC</div></div>
+        <div class="chat-enc-badge"><div class="enc-dot"></div>HMAC-SHA256 integrity</div>
+      </div>
+      <div id="messages-container"></div>
+      <div class="chat-input-area">
+        <div class="chat-input-row">
+          <textarea id="msg-input" rows="1" placeholder="Type an encrypted message…" onkeydown="msgKeydown(event)"></textarea>
+          <button class="send-btn" onclick="sendMsg()">➤</button>
+        </div>
+        <div class="enc-hint">🔐 Encrypted with AES-256-CBC + HMAC-SHA256 before sending</div>
+      </div>
+    </div>
+
+    <!-- NEW MESSAGE -->
+    <div class="panel" id="panel-new-chat">
+      <div class="panel-header"><div><h2>New Message</h2><div class="sub">Select a user to start an encrypted conversation</div></div></div>
+      <div class="panel-body"><div class="users-grid" id="users-grid"></div></div>
+    </div>
+
+    <!-- ATTACKS (Module 2.4) -->
+    <div class="panel" id="panel-attacks">
+      <div class="panel-header">
+        <div><h2>Attack Simulations</h2><div class="sub">Module 2.4 — Live security mechanism demonstrations</div></div>
+        <div class="hbadge hbadge-yellow">⚔️ Demo Mode</div>
+      </div>
+      <div class="panel-body">
+        <div class="attack-grid">
+          <div class="attack-card">
+            <div class="atk-icon">🔀</div>
+            <h3>Man-in-the-Middle</h3>
+            <p>Attacker intercepts and modifies the ciphertext in transit. HMAC-SHA256 detects the tampering before any decryption occurs.</p>
+            <button class="run-atk-btn" onclick="runAttack('mitm',this)">▶ Run Simulation</button>
+          </div>
+          <div class="attack-card">
+            <div class="atk-icon">🔁</div>
+            <h3>Replay Attack</h3>
+            <p>Attacker captures a valid message and re-sends it later. The server's nonce cache detects and rejects the duplicate request.</p>
+            <button class="run-atk-btn" onclick="runAttack('replay',this)">▶ Run Simulation</button>
+          </div>
+          <div class="attack-card">
+            <div class="atk-icon">🔨</div>
+            <h3>Brute Force</h3>
+            <p>Attacker tries 1,000 random AES-256 keys against the ciphertext. The 2²⁵⁶ keyspace makes this computationally infeasible.</p>
+            <button class="run-atk-btn" onclick="runAttack('bruteforce',this)">▶ Run Simulation</button>
+          </div>
+        </div>
+        <div class="section-title">Simulation Output</div>
+        <div class="sim-output visible" id="sim-output"><span class="step-detail"># Select an attack simulation above to begin…</span></div>
+      </div>
+    </div>
+
+    <!-- LOGS (Module 2.5) -->
+    <div class="panel" id="panel-logs">
+      <div class="panel-header">
+        <div><h2>Security Event Log</h2><div class="sub">Module 2.5 — Login attempts · Encryption events · Failed decryptions</div></div>
+        <button class="run-atk-btn" style="width:auto;padding:6px 14px;margin-left:auto;font-size:11px" onclick="loadLogs()">↻ Refresh</button>
+      </div>
+      <div class="panel-body">
+        <div class="log-filters">
+          <div class="log-filter active" onclick="filterLogs('all',this)">All Events</div>
+          <div class="log-filter" onclick="filterLogs('LOGIN_ATTEMPT',this)">🔑 Login Attempts</div>
+          <div class="log-filter" onclick="filterLogs('ENCRYPTION_EVENT',this)">🔒 Encryption Events</div>
+          <div class="log-filter f-error" onclick="filterLogs('FAILED_DECRYPTION',this)">⚠️ Failed Decryptions</div>
+          <div class="log-filter f-warning" onclick="filterLogs('ATTACK_SIMULATION',this)">⚔️ Attack Simulations</div>
+        </div>
+        <div id="log-output"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+let currentChat=null,currentUser=null,pollInterval=null,allLogs=[];
+
+// ── Auth ─────────────────────────────────────────────────────────────────────
+function switchTab(tab){
+  document.querySelectorAll('.auth-tab').forEach((t,i)=>t.classList.toggle('active',i===(tab==='login'?0:1)));
+  document.getElementById('login-form').style.display=tab==='login'?'block':'none';
+  document.getElementById('register-form').style.display=tab==='register'?'block':'none';
+  setMsg('','');
+}
+function setMsg(m,t){const el=document.getElementById('auth-msg');el.textContent=m;el.className='auth-msg '+(t||'')}
+
+async function doLogin(){
+  const u=document.getElementById('l-user').value.trim(),p=document.getElementById('l-pass').value;
+  if(!u||!p){setMsg('Please fill in all fields.','err');return}
+  const btn=document.querySelector('#login-form .btn-primary');
+  btn.innerHTML='<span class="spinner"></span>Signing in…';btn.disabled=true;
+  try{
+    const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+    const d=await r.json();
+    if(r.ok){currentUser=d;bootApp(d);}else setMsg(d.error||'Login failed.','err');
+  }catch{setMsg('Connection error.','err');}
+  btn.innerHTML='Sign In';btn.disabled=false;
+}
+async function doRegister(){
+  const u=document.getElementById('r-user').value.trim(),p=document.getElementById('r-pass').value,p2=document.getElementById('r-pass2').value;
+  if(!u||!p||!p2){setMsg('Please fill in all fields.','err');return}
+  if(p!==p2){setMsg('Passwords do not match.','err');return}
+  const btn=document.querySelector('#register-form .btn-primary');
+  btn.innerHTML='<span class="spinner"></span>Creating…';btn.disabled=true;
+  try{
+    const r=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+    const d=await r.json();
+    if(r.ok){setMsg('Account created! Please sign in.','ok');switchTab('login');document.getElementById('l-user').value=u;}
+    else setMsg(d.error||'Registration failed.','err');
+  }catch{setMsg('Connection error.','err');}
+  btn.innerHTML='Create Account';btn.disabled=false;
+}
+async function doLogout(){
+  await fetch('/api/logout',{method:'POST'});
+  clearInterval(pollInterval);
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('auth-screen').style.display='flex';
+  currentUser=null;currentChat=null;
+}
+
+// ── Boot ─────────────────────────────────────────────────────────────────────
+function bootApp(user){
+  document.getElementById('auth-screen').style.display='none';
+  document.getElementById('app').classList.add('visible');
+  document.getElementById('sb-name').textContent=user.display||user.username;
+  document.getElementById('sb-avatar').textContent=(user.display||user.username).charAt(0).toUpperCase();
+  loadDashboard();loadConversations();showPanel('dashboard');
+}
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+function showPanel(name){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.querySelectorAll('.conv-item').forEach(c=>c.classList.remove('active'));
+  if(name==='chat'){document.getElementById('panel-chat').classList.add('active');return;}
+  document.getElementById('panel-'+name)?.classList.add('active');
+  const map={dashboard:0,'new-chat':1,attacks:2,logs:3};
+  const navs=document.querySelectorAll('.nav-item');
+  if(map[name]!==undefined)navs[map[name]]?.classList.add('active');
+  if(name==='new-chat')loadUsers();
+  if(name==='logs')loadLogs();
+  if(name==='dashboard')loadDashboard();
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────────
+async function loadDashboard(){
+  try{
+    const[users,convos,summary]=await Promise.all([
+      fetch('/api/users').then(r=>r.json()),
+      fetch('/api/conversations').then(r=>r.json()),
+      fetch('/api/log_summary').then(r=>r.json())
+    ]);
+    const totalMsgs=convos.reduce((s,c)=>s+c.count,0);
+    document.getElementById('stat-msgs').textContent=totalMsgs;
+    document.getElementById('stat-users').textContent=(users.length||0)+1;
+    document.getElementById('stat-convos').textContent=convos.length||0;
+    document.getElementById('stat-logins').textContent=summary.login_attempts||0;
+    document.getElementById('stat-enc').textContent=summary.enc_events||0;
+    document.getElementById('stat-fail').textContent=summary.failed_dec||0;
+  }catch{}
+}
+
+// ── Conversations ─────────────────────────────────────────────────────────────
+async function loadConversations(){
+  const list=document.getElementById('conv-list');
+  try{
+    const convos=await fetch('/api/conversations').then(r=>r.json());
+    list.innerHTML=convos.length?convos.map(c=>`
+      <div class="conv-item${currentChat===c.username?' active':''}" onclick="openChat('${c.username}','${c.display}')">
+        <div class="conv-av">${c.display.charAt(0).toUpperCase()}</div>
+        <div class="conv-meta"><div class="conv-name">${c.display}</div><div class="conv-last">${c.count} message${c.count!==1?'s':''}</div></div>
+      </div>`).join(''):'<div style="padding:6px 8px;font-size:11px;color:var(--text3)">No conversations yet</div>';
+  }catch{}
+}
+
+// ── Chat ──────────────────────────────────────────────────────────────────────
+function openChat(username,display){
+  currentChat=username;
+  document.getElementById('chat-with-name').textContent=display;
+  document.getElementById('chat-avatar').textContent=display.charAt(0).toUpperCase();
+  showPanel('chat');loadMessages();
+  document.getElementById('msg-input').focus();
+  clearInterval(pollInterval);
+  pollInterval=setInterval(loadMessages,3000);
+}
+async function loadMessages(){
+  if(!currentChat)return;
+  const c=document.getElementById('messages-container');
+  try{
+    const msgs=await fetch(`/api/messages/${currentChat}`).then(r=>r.json());
+    if(!msgs.length){c.innerHTML='<div class="empty-state"><div class="empty-icon">💬</div><p>No messages yet. Say hello!</p></div>';return;}
+    const atBot=c.scrollHeight-c.scrollTop<=c.clientHeight+100;
+    let html='',lastDate='';
+    msgs.forEach(m=>{
+      const d=m.ts.split(' ').slice(0,3).join(' ');
+      if(d!==lastDate){html+=`<div class="msg-date">${d}</div>`;lastDate=d;}
+      const cls=m.mine?'mine':'';
+      const av=m.mine?'':`<div class="msg-avatar-sm">${m.sender.charAt(0).toUpperCase()}</div>`;
+      html+=`<div class="msg-row ${cls}">${av}<div class="msg-bubble${m.ok?'':' tampered'}">${esc(m.text)}</div><div class="msg-ts">${m.short_ts}</div></div>`;
+    });
+    c.innerHTML=html;
+    if(atBot)c.scrollTop=c.scrollHeight;
+  }catch{}
+}
+function msgKeydown(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}}
+async function sendMsg(){
+  const inp=document.getElementById('msg-input'),text=inp.value.trim();
+  if(!text||!currentChat)return;
+  inp.value='';
+  try{
+    const r=await fetch('/api/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to:currentChat,message:text})});
+    if(r.ok){await loadMessages();loadConversations();loadDashboard();}
+    else{const d=await r.json();toast(d.error||'Send failed','err');}
+  }catch{toast('Send failed','err');}
+}
+
+// ── Users ─────────────────────────────────────────────────────────────────────
+async function loadUsers(){
+  const g=document.getElementById('users-grid');
+  g.innerHTML='<div class="empty-state"><div class="empty-icon">⏳</div><p>Loading…</p></div>';
+  try{
+    const users=await fetch('/api/users').then(r=>r.json());
+    if(!users.length){g.innerHTML='<div class="empty-state"><div class="empty-icon">👥</div><p>No other users yet.</p></div>';return;}
+    g.innerHTML=users.map(u=>`<div class="user-card"><div class="big-avatar">${u.display.charAt(0).toUpperCase()}</div><div class="uname">${u.display}</div><div class="ujoin">Joined ${u.created_at||'recently'}</div><button class="msg-btn" onclick="openChat('${u.username}','${u.display}')">✉ Send Message</button></div>`).join('');
+  }catch{g.innerHTML='<div class="empty-state"><div class="empty-icon">⚠️</div><p>Failed to load users.</p></div>';}
+}
+
+// ── Attacks ───────────────────────────────────────────────────────────────────
+async function runAttack(type,btn){
+  const out=document.getElementById('sim-output');
+  out.classList.add('visible');out.innerHTML='<span class="step-detail">⏳ Initialising simulation…</span>';
+  btn.disabled=true;btn.textContent='⏳ Running…';
+  try{
+    const r=await fetch(`/api/attack/${type}`,{method:'POST'});
+    const d=await r.json();
+    out.innerHTML='';
+    for(let i=0;i<d.steps.length;i++){
+      await new Promise(res=>setTimeout(res,280));
+      const s=d.steps[i],div=document.createElement('div');
+      div.className=`step-line step-${s.type}`;div.textContent=s.text;
+      out.appendChild(div);out.scrollTop=out.scrollHeight;
+    }
+    loadDashboard();
+  }catch{out.innerHTML='<span class="step-danger">Error running simulation.</span>';}
+  btn.disabled=false;btn.textContent='▶ Run Simulation';
+}
+
+// ── Logs ──────────────────────────────────────────────────────────────────────
+let activeFilter='all';
+async function loadLogs(){
+  try{
+    allLogs=await fetch('/api/logs').then(r=>r.json());
+    renderLogs();
+  }catch{}
+}
+function filterLogs(cat,el){
+  activeFilter=cat;
+  document.querySelectorAll('.log-filter').forEach(f=>f.classList.remove('active'));
+  el.classList.add('active');
+  renderLogs();
+}
+function getCategoryBadge(text){
+  if(text.includes('[LOGIN_ATTEMPT]'))  return `<span class="log-category-badge cat-login">LOGIN</span>`;
+  if(text.includes('[ENCRYPTION_EVENT]'))return `<span class="log-category-badge cat-enc">ENCRYPTION</span>`;
+  if(text.includes('[FAILED_DECRYPTION]'))return `<span class="log-category-badge cat-fail">FAILED DECRYPT</span>`;
+  if(text.includes('[ATTACK_SIMULATION]'))return `<span class="log-category-badge cat-atk">ATTACK SIM</span>`;
+  if(text.includes('[REGISTER]'))       return `<span class="log-category-badge cat-reg">REGISTER</span>`;
+  if(text.includes('[SESSION]'))        return `<span class="log-category-badge cat-sess">SESSION</span>`;
+  return '';
+}
+function renderLogs(){
+  const el=document.getElementById('log-output');
+  let logs=allLogs;
+  if(activeFilter!=='all') logs=allLogs.filter(l=>l.text.includes('['+activeFilter+']'));
+  if(!logs.length){el.innerHTML='<div class="empty-state"><div class="empty-icon">📋</div><p>No log entries for this filter.</p></div>';return;}
+  el.innerHTML=logs.map(l=>`<div class="log-line log-${l.level}">${getCategoryBadge(l.text)}${esc(l.text)}</div>`).join('');
+  el.scrollTop=el.scrollHeight;
+}
+
+// ── Utils ─────────────────────────────────────────────────────────────────────
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function toast(msg,type='ok'){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.className=`show ${type}`;
+  setTimeout(()=>el.classList.remove('show'),3200);
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+(async()=>{
+  try{const r=await fetch('/api/me').then(r=>r.json());if(r.logged_in){currentUser=r;bootApp(r);}}catch{}
+  document.getElementById('l-pass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+  document.getElementById('l-user').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('l-pass').focus();});
+})();
+</script>
+</body>
+</html>
